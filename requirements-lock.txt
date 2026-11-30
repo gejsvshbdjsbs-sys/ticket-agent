@@ -1,0 +1,15 @@
+# V1.0 verified on Windows x64 / Python 3.13.5.
+# Includes runtime and existing test/browser dependencies; no global packages.
+blinker==1.9.0
+click==8.5.1
+colorama==0.4.6
+Flask==3.1.0
+iniconfig==2.3.1
+itsdangerous==2.2.0
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+packaging==26.4
+pluggy==1.7.0
+pytest==8.3.4
+websocket-client==1.8.0
+Werkzeug==3.1.9
