@@ -63,7 +63,7 @@ def test_agent_calls_bound_tool_and_answers_from_only_as_database_tickets(agent_
     agent_model.assert_called_once()
     assert agent_model.call_args.args[0] == '我的报修处理到哪了'
     tools = agent_model.call_args.args[1]
-    assert len(tools) == 3 and tools[0]['name'] == 'query_my_tickets'
+    assert len(tools) == 4 and tools[0]['name'] == 'query_my_tickets'
     assert tools[1]['name'] == 'prepare_ticket_draft'
     assert tools[0]['parameters']['properties'] == {}
     assert tools[0]['parameters']['additionalProperties'] is False

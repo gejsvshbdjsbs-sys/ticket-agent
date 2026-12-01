@@ -27,7 +27,7 @@ def commands_for_suite(suite):
             ('dependencies', [sys.executable, '-m', 'pip', 'check']),
             ('python-syntax', [sys.executable, '-m', 'compileall', '-q',
                                'ticket_app.py', 'ticket_agent.py',
-                               'agent_conversations.py', 'scripts', 'tests']),
+                               'agent_conversations.py', 'knowledge.py', 'scripts', 'tests']),
             ('javascript-runtime', ['node', '--version']),
         ])
         for path in sorted((ROOT / 'static').rglob('*.js')):

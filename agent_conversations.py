@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from ticket_agent import TOOLS, CREATE_TICKET_TOOL, render_tickets
+from knowledge import answer_question
 
 
 SCHEMA = """
@@ -230,8 +231,13 @@ def chat_message(db, employee_id, body, model, query):
     elif name == 'clarify_ticket':
         if set(args)!={'question'} or not isinstance(args['question'],str) or not args['question'].strip():
             raise ValueError('Invalid clarification question')
+    elif name == 'search_knowledge':
+        if (set(args) != {'query'} or not isinstance(args['query'],str)
+                or not 1 <= len(args['query'].strip()) <= 500):
+            raise ValueError('Invalid knowledge search query')
     elif name != 'query_my_tickets':
         raise ValueError('Unknown tool')
+    knowledge_result = answer_question(db, args['query'].strip(), model) if name == 'search_knowledge' else None
     with db:
         db.execute('BEGIN IMMEDIATE')
         if 'conversationId' in body:
@@ -245,6 +251,13 @@ def chat_message(db, employee_id, body, model, query):
             tickets = query(db, employee_id)
             result['reply'] = render_tickets(tickets)
             record(db, cid, 'tool', json.dumps(tickets, ensure_ascii=False), name)
+        elif name == 'search_knowledge':
+            for source in knowledge_result['sources']:
+                active = db.execute('SELECT active FROM knowledge_documents WHERE id=?', (source['documentId'],)).fetchone()
+                if active is None or not active['active']:
+                    raise ChatError(409, '知识已下架，请重新提问')
+            result.update(knowledge_result)
+            record(db, cid, 'tool', json.dumps(knowledge_result['sources'], ensure_ascii=False), name)
         elif name == 'clarify_ticket':
             result['reply']=args['question'].strip()
             # An ambiguous edit must invalidate the previously confirmable

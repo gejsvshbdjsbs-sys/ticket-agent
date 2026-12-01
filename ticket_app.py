@@ -16,6 +16,7 @@ from flask import Flask, current_app, jsonify, render_template, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ticket_agent import call_agent_model
+from knowledge import initialize_knowledge, ingest
 from agent_conversations import ChatError, chat_message, draft_action, initialize_agent_storage, read_conversation
 
 
@@ -208,6 +209,7 @@ def create_app(database=None):
     app.config['DATABASE'] = str(path)
     with closing(connect(path)) as db:
         initialize_database(db)
+        initialize_knowledge(db)
 
     @app.get('/')
     @app.get('/login')
@@ -298,6 +300,47 @@ def create_app(database=None):
                 except ChatError as error:
                     return jsonify(error=error.message), error.status
             return jsonify(result), 200
+
+    @app.route('/api/it/knowledge', methods=['GET', 'POST'])
+    def knowledge_documents():
+        with closing(connect(app.config['DATABASE'])) as db:
+            identity = current_identity(db)
+            if identity is None:
+                return jsonify(error='您还未登录'), 401
+            if identity['role'] != 'IT':
+                return jsonify(error='IT permission required'), 403
+            if request.method == 'GET':
+                rows = db.execute('SELECT id AS documentId,title,source,active,created_at AS createdAt '
+                                  'FROM knowledge_documents ORDER BY created_at DESC,id').fetchall()
+                return jsonify([dict(row) for row in rows]), 200
+            if request.content_length is None or request.content_length > 500000:
+                return jsonify(error='请求体过大或缺少长度'), 413
+            if not request.is_json:
+                return jsonify(error='JSON body required'), 400
+            try:
+                body = json.loads(request.get_data(), object_pairs_hook=unique_object, parse_constant=invalid_constant)
+            except (ValueError, UnicodeError):
+                return jsonify(error='Invalid JSON'), 400
+            if (not isinstance(body, dict) or set(body) != {'title','source','content'} or
+                any(not isinstance(body[k],str) or not body[k].strip() for k in ('title','source','content')) or
+                len(body['title']) > 200 or len(body['source']) > 300 or len(body['content']) > 100000):
+                return jsonify(error='需要 title(1-200)、source(1-300)、content(1-100000) 文本'), 400
+            result, status = ingest(db, identity['user_id'], **{k:v.strip() for k,v in body.items()})
+            return jsonify(result), status
+
+    @app.delete('/api/it/knowledge/<document_id>')
+    def withdraw_knowledge(document_id):
+        with closing(connect(app.config['DATABASE'])) as db:
+            identity = current_identity(db)
+            if identity is None:
+                return jsonify(error='您还未登录'), 401
+            if identity['role'] != 'IT':
+                return jsonify(error='IT permission required'), 403
+            with db:
+                changed = db.execute('UPDATE knowledge_documents SET active=0 WHERE id=?', (document_id,))
+                if not changed.rowcount:
+                    return jsonify(error='知识文档不存在'), 404
+            return jsonify(documentId=document_id, active=False), 200
 
     @app.post('/api/agent/chat')
     def agent_chat():
