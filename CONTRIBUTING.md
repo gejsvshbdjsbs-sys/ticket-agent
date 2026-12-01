@@ -75,9 +75,13 @@ conda run --no-capture-output -n ticket-v1 python scripts/checks.py --suite acce
 
 仓库托管后使用 `.github/ISSUE_TEMPLATE` 和 PR 模板。`Checks` 工作流针对 `main`、`develop/v1.1` 的 PR，以及配置的分支推送运行。
 
-首次远程运行成功后，核对实际检查名称，再按仓库套餐和权限配置受保护分支。建议检查名为 `core-windows`、`acceptance-windows`。远程 PR、CI 和分支保护的实际状态单独记录。
+首次远程运行成功后，核对实际检查名称，再按仓库套餐和权限配置受保护分支。当前 `develop/v1.1` 已要求通过 PR 合入、保持分支最新，并通过 GitHub Actions 提供的 `core-windows`、`acceptance-windows`。管理员也执行规则，禁止强制推送和删除分支。
 
-当前远程地址、用户访问权限和托管策略需要用户提供。敏感配置、日常数据库、备份和验收数据按 `.gitignore` 管理，上传前核对被跟踪文件。
+当前单人模式的额外人员审批数为 0，独立 AI 审查记录和用户最终验收分别保留。扩充人员后再配置实际审批者规则。
+
+远程为用户授权公开发布的 [ticket-agent](https://github.com/gejsvshbdjsbs-sys/ticket-agent)，当前任务见 [草稿 PR #1](https://github.com/gejsvshbdjsbs-sys/ticket-agent/pull/1)。具体 CI 提交、运行与验收状态见 [ENG-001](docs/tasks/ENG-001.md)。敏感配置、日常数据库、备份和验收数据按 `.gitignore` 管理，上传前核对被跟踪文件。
+
+远程 `main` 保留初始化 README；当前源码位于 `develop/v1.1` 和任务分支。默认分支发布、初始历史合入及模板页面自动加载需在后续发布任务中核对。
 
 ## 完成与发布
 
