@@ -343,3 +343,19 @@ conda run --no-capture-output -n ticket-v1 python scripts/backup_db.py
 | `scripts/history_browser_acceptance.py` | 新增完成、历史分页与理解流程浏览器验收 |
 | `scripts/final_browser_acceptance.py` | 真实模型纠错/歧义、版本及完成历史的独立会话联调 |
 | `README.md` | 当前协议、兼容策略、迁移启动与实际验收结果 |
+
+
+## V1.1 开发入口
+
+工程流程、任务分支、AI 任务输入、评审及合并约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+初步能力方向见 [V1.1 方向记录](docs/v1.1/charter.md)，当前工程任务见 [ENG-001](docs/tasks/ENG-001.md)。
+
+本地与 GitHub Actions 使用同一检查入口：
+
+```powershell
+conda run --no-capture-output -n ticket-v1 python scripts/checks.py --suite core
+conda run --no-capture-output -n ticket-v1 python scripts/checks.py --suite acceptance
+```
+
+检查结果保存在 `outputs/engineering/ENG-001/`。验收组使用模型替身，真实模型结果单独记录。
+工作流已提供 Windows 核心检查和验收检查，首次远程执行结果需在配置 GitHub 仓库后确认。
