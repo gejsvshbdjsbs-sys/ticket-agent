@@ -1,0 +1,49 @@
+name: 开发任务
+description: 记录可设计、实现、评审和验收的任务
+title: "[任务] "
+body:
+  - type: input
+    id: task-id
+    attributes:
+      label: 任务编号
+      placeholder: ENG-001 / DEV-002
+    validations:
+      required: true
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景与目标
+      description: 谁遇到什么问题，本次交付什么。
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 范围与现有情况
+      description: 相关接口、数据、调用方和可复用代码。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收条件
+      description: 前置数据、操作、响应、数据库和页面结果。
+    validations:
+      required: true
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: 边界与影响
+      description: 身份、归属、状态、版本、并发、重试、迁移及失败恢复。
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: 待决问题和设计记录
+      description: 重要业务假设、方案取舍及关联文档。
+  - type: textarea
+    id: verification
+    attributes:
+      label: 实现、评审与验收记录
+      description: 分支、PR、检查命令、实际结果、评审者及待验证项。

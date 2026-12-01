@@ -13,6 +13,7 @@ import sys
 from tempfile import TemporaryDirectory
 import threading
 import time
+import traceback
 from urllib.request import urlopen
 
 import websocket
@@ -83,10 +84,14 @@ def agent_acceptance(browser, base, database):
     idle()
     browser.evaluate('document.querySelector("#agent-input").value="   "; document.querySelector("#agent-form").requestSubmit()')
     browser.wait('document.querySelector("#agent-notice").textContent === "请输入内容"')
-    browser.evaluate('window.agentFetch=window.fetch; window.chatCalls=0; window.fetch=async(url,options)=>{if(url==="/api/agent/chat"){window.chatCalls++;await new Promise(r=>setTimeout(r,500));}return window.agentFetch(url,options)};document.querySelector("#agent-input").value="查询我的工单";document.querySelector("#agent-form").requestSubmit()')
+    # Keep the request pending until the duplicate-click assertions finish.
+    # A fixed 500ms delay can expire between CDP calls on a busy runner.
+    browser.evaluate('window.agentFetch=window.fetch; window.chatCalls=0; window.fetch=async(url,options)=>{if(url==="/api/agent/chat"){window.chatCalls++;await new Promise(r=>window.releaseAgentReply=r);}return window.agentFetch(url,options)};document.querySelector("#agent-input").value="查询我的工单";document.querySelector("#agent-form").requestSubmit()')
     browser.wait('document.querySelector("#agent-send")?.textContent === "正在回复"')
     assert browser.evaluate('document.querySelector("#agent-send").disabled')
     browser.evaluate('document.querySelector("#agent-form").requestSubmit()')
+    assert browser.evaluate('window.chatCalls') == 1, 'Duplicate submission reached fetch while busy'
+    browser.evaluate('window.releaseAgentReply()')
     idle()
     assert browser.evaluate('window.chatCalls') == 1
     text = browser.evaluate('document.querySelector("#agent-messages").textContent')
@@ -485,5 +490,9 @@ if __name__ == '__main__':
         # Keep failure diagnostics useful without revealing the practice password.
         redactor=Redactor([Browser.login.__defaults__[0]])
         print(json.dumps(redactor.clean({'passed':False,'errorType':type(error).__name__,
-                                        'detail':str(error)}),ensure_ascii=False),flush=True)
+                                        'detail':str(error),
+                                        'frames':[{'file':Path(frame.filename).name,
+                                                   'line':frame.lineno,'function':frame.name}
+                                                  for frame in traceback.extract_tb(error.__traceback__)]}),
+                         ensure_ascii=False),flush=True)
         sys.exit(1)
